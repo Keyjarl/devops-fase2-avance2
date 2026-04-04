@@ -2,317 +2,372 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Órdenes Internas - Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Órdenes Internas - Login + Roles</title>
   <style>
-    body{font-family:Arial;margin:30px;max-width:1100px}
-    .menu{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
-    .btn{padding:10px 14px;cursor:pointer;border:1px solid #333;background:#fff;border-radius:8px}
-    .card{border:1px solid #ddd;border-radius:10px;padding:15px;margin-top:10px}
+    body{font-family:Arial;margin:30px;max-width:1200px}
+    .card{border:1px solid #ddd;border-radius:12px;padding:16px;margin-top:12px}
     input,textarea,select{width:100%;padding:10px;margin:6px 0;border:1px solid #ccc;border-radius:8px}
-    table{width:100%;border-collapse:collapse;margin-top:12px}
-    th,td{border:1px solid #ccc;padding:10px;text-align:left;vertical-align:top}
-    .hidden{display:none}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{padding:10px 14px;border:1px solid #333;background:#fff;border-radius:8px;cursor:pointer}
+    .mini{padding:7px 10px}
     .ok{color:green;margin:8px 0}
     .err{color:#b00020;margin:8px 0}
-    .row-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .mini{padding:7px 10px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{border:1px solid #ccc;padding:10px;text-align:left;vertical-align:top}
+    .hidden{display:none}
     .badge{display:inline-block;padding:3px 8px;border:1px solid #ddd;border-radius:999px;font-size:12px}
+    .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .hint{font-size:12px;color:#666;margin-top:4px}
+    .muted{color:#777}
   </style>
 </head>
 <body>
-
-  <h2>Panel de Órdenes Internas (Interfaz básica)</h2>
-
-  <div class="menu">
-    <button class="btn" onclick="showSection('crear')">Crear orden</button>
-    <button class="btn" onclick="showSection('compras')">Compras / Productos</button>
-    <button class="btn" onclick="showSection('ver')">Ver órdenes</button>
-    <button class="btn" onclick="refrescar()">Actualizar</button>
-  </div>
-
+  <h2>Sistema de Órdenes Internas</h2>
   <div id="msg"></div>
 
-  <!-- Crear orden -->
-  <div id="crear" class="card">
-    <h3>Crear nueva orden (sin compras)</h3>
-    <input id="solicitante" placeholder="Solicitante (ej. Roberto Elizondo)" />
-    <input id="area" placeholder="Área (ej. Compras)" />
-    <textarea id="descripcion" placeholder="Descripción de la orden"></textarea>
-    <button class="btn" onclick="guardarOrdenSimple()">Guardar orden</button>
+  <!-- LOGIN -->
+  <div id="loginCard" class="card">
+    <h3>Login</h3>
+    <div class="row">
+      <div style="flex:1;min-width:220px">
+        <label>Usuario</label>
+        <input id="username" placeholder="admin o user" />
+      </div>
+      <div style="flex:1;min-width:220px">
+        <label>Password</label>
+        <input id="password" type="password" placeholder="admin123 o user123"/>
+      </div>
+    </div>
+    <button class="btn" onclick="login()">Entrar</button>
+    <p style="margin-top:10px;font-size:13px;color:#555">
+      Demo credenciales: <b>admin/admin123</b> y <b>user/user123</b>
+    </p>
   </div>
 
-  <!-- Compras / Productos -->
-  <div id="compras" class="card hidden">
-    <h3>Compras / Selección de productos</h3>
-    <div class="grid">
-      <div>
-        <h4>1) Datos de la orden</h4>
-        <input id="c_solicitante" placeholder="Solicitante" />
-        <input id="c_area" placeholder="Área" />
-        <textarea id="c_descripcion" placeholder="Descripción (ej. Compra para oficina)"></textarea>
-      </div>
+  <!-- APP -->
+  <div id="app" class="hidden">
 
-      <div>
-        <h4>2) Elegir producto</h4>
-        <select id="productSelect"></select>
-        <input id="cantidad" type="number" min="1" value="1" />
-        <button class="btn" onclick="agregarCarrito()">Agregar al carrito</button>
-
-        <div style="margin-top:12px">
-          <b>Carrito:</b>
-          <div id="carrito"></div>
-          <div style="margin-top:8px"><b>Total:</b> $<span id="total">0</span></div>
-          <button class="btn" style="margin-top:10px" onclick="guardarOrdenConCompras()">Guardar orden con compras</button>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div>
+          <b>Sesión:</b> <span id="who"></span>
+        </div>
+        <div class="actions">
+          <button class="btn mini" onclick="refreshAll()">Actualizar</button>
+          <button class="btn mini" onclick="logout()">Salir</button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Ver órdenes -->
-  <div id="ver" class="card hidden">
-    <h3>Órdenes registradas</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>Solicitante</th>
-          <th>Área</th>
-          <th>Descripción</th>
-          <th>Estatus</th>
-          <th>Fecha</th>
-          <th>Compras</th>
-          <th>Total</th>
-          <th>Cambiar estatus</th>
-        </tr>
-      </thead>
-      <tbody id="tabla"></tbody>
-    </table>
+    <!-- USER: Crear orden -->
+    <div id="userPanel" class="card hidden">
+      <h3>Usuario: Crear orden</h3>
+
+      <div class="row">
+        <div style="flex:1;min-width:240px">
+          <label>Solicitante</label>
+          <input id="solicitante" placeholder="Solicitante (tu nombre)" />
+        </div>
+        <div style="flex:1;min-width:240px">
+          <label>Área</label>
+          <input id="area" placeholder="Área (ej. Compras)" />
+        </div>
+      </div>
+
+      <label>Descripción</label>
+      <textarea id="descripcion" placeholder="Descripción de la orden"></textarea>
+
+      <div class="row">
+        <div style="flex:2;min-width:280px">
+          <label>Producto</label>
+          <select id="productId"></select>
+          <div class="hint">Se listan productos activos. Si un producto tiene 0 disponibles, se deshabilita.</div>
+        </div>
+        <div style="flex:1;min-width:180px">
+          <label>Cantidad</label>
+          <input id="cantidad" type="number" min="1" value="1" />
+          <div class="hint">Tu backend descuenta esta cantidad de <b>disponibles</b>.</div>
+        </div>
+      </div>
+
+      <button class="btn" onclick="createOrder()">Crear orden</button>
+
+      <p style="font-size:13px;color:#555;margin-top:10px">
+        Como usuario solo puedes ver <b>tus órdenes</b> y su estatus.
+      </p>
+    </div>
+
+    <!-- ADMIN: Panel -->
+    <div id="adminPanel" class="card hidden">
+      <h3>Admin: Gestionar órdenes</h3>
+      <p style="font-size:13px;color:#555">
+        Como admin puedes ver todas, aprobar/rechazar y eliminar (se borra en MongoDB).
+      </p>
+    </div>
+
+    <!-- Tabla órdenes -->
+    <div class="card">
+      <h3>Órdenes</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Solicitante</th>
+            <th>Área</th>
+            <th>Descripción</th>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Total</th>
+            <th>Estatus</th>
+            <th>Fecha</th>
+            <th>Creada por</th>
+            <th id="adminCol" class="hidden">Acciones admin</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="hint muted" id="hintFooter"></div>
+    </div>
+
   </div>
 
 <script>
   const API = "http://localhost:3000";
-  let productos = [];
-  let cart = [];
+  let token = localStorage.getItem("token");
+  let role = localStorage.getItem("role");
+  let username = localStorage.getItem("username");
 
-  function showSection(id){
-    ["crear","compras","ver"].forEach(x => document.getElementById(x).classList.add("hidden"));
-    document.getElementById(id).classList.remove("hidden");
-  }
+  let productsCache = [];
 
   function setMsg(text, type="ok"){
     const el = document.getElementById("msg");
-    el.className = type === "ok" ? "ok" : "err";
+    el.className = (type==="ok") ? "ok" : "err";
     el.innerText = text;
   }
 
-  // ======================
-  // PRODUCTOS / CARRITO
-  // ======================
-  async function cargarProductos(){
-    const res = await fetch(API + "/products");
-    productos = await res.json();
-
-    const sel = document.getElementById("productSelect");
-    sel.innerHTML = "";
-    productos.forEach(p=>{
-      const opt = document.createElement("option");
-      opt.value = p._id;
-      opt.textContent = `${p.nombre} (${p.sku}) - $${p.precio} - stock:${p.stock}`;
-      opt.dataset.sku = p.sku;
-      opt.dataset.nombre = p.nombre;
-      opt.dataset.precio = p.precio;
-      sel.appendChild(opt);
-    });
+  function authHeaders(){
+    return { "Authorization": "Bearer " + token, "Content-Type": "application/json" };
   }
 
-  function agregarCarrito(){
-    const sel = document.getElementById("productSelect");
-    const opt = sel.options[sel.selectedIndex];
-    const cantidad = Number(document.getElementById("cantidad").value || 1);
+  async function login(){
+    const u = document.getElementById("username").value.trim();
+    const p = document.getElementById("password").value.trim();
 
-    const item = {
-      sku: opt.dataset.sku,
-      nombre: opt.dataset.nombre,
-      precio: Number(opt.dataset.precio),
-      cantidad
-    };
-
-    cart.push(item);
-    renderCarrito();
-    setMsg("Producto agregado al carrito ✅");
-  }
-
-  function renderCarrito(){
-    const box = document.getElementById("carrito");
-    box.innerHTML = "";
-
-    let total = 0;
-    cart.forEach((i, idx)=>{
-      const subtotal = i.precio * i.cantidad;
-      total += subtotal;
-
-      const div = document.createElement("div");
-      div.style.margin = "6px 0";
-      div.innerHTML = `
-        <span class="badge">${i.sku}</span>
-        <b>${i.nombre}</b> x ${i.cantidad} = $${subtotal}
-        <button class="btn mini" onclick="quitarItem(${idx})">Quitar</button>
-      `;
-      box.appendChild(div);
-    });
-
-    document.getElementById("total").innerText = total;
-  }
-
-  function quitarItem(idx){
-    cart.splice(idx,1);
-    renderCarrito();
-  }
-
-  async function guardarOrdenConCompras(){
-    const solicitante = document.getElementById("c_solicitante").value.trim();
-    const area = document.getElementById("c_area").value.trim();
-    const descripcion = document.getElementById("c_descripcion").value.trim();
-
-    if(!solicitante || !area || !descripcion){
-      setMsg("Faltan campos obligatorios.", "err");
-      return;
-    }
-    if(cart.length === 0){
-      setMsg("Agrega al menos 1 producto al carrito.", "err");
-      return;
-    }
-
-    const res = await fetch(API + "/orders",{
+    const res = await fetch(API + "/auth/login", {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ solicitante, area, descripcion, items: cart })
+      body: JSON.stringify({ username:u, password:p })
     });
-
     const data = await res.json();
+
     if(!res.ok){
-      setMsg("Error: " + (data.error || "No se pudo guardar"), "err");
+      setMsg("Login falló: " + (data.error || "error"), "err");
       return;
     }
 
-    cart = [];
-    renderCarrito();
-    document.getElementById("c_solicitante").value = "";
-    document.getElementById("c_area").value = "";
-    document.getElementById("c_descripcion").value = "";
+    token = data.token;
+    role = data.role;
+    username = data.username;
 
-    setMsg("Orden con compras guardada ✅");
-    await cargarOrdenes();
-    showSection("ver");
+    localStorage.setItem("token", token);
+    localStorage.setItem("role", role);
+    localStorage.setItem("username", username);
+
+    setMsg("Login correcto ✅");
+    showApp();
+    await refreshAll();
   }
 
-  // ======================
-  // ÓRDENES
-  // ======================
-  async function guardarOrdenSimple(){
+  function logout(){
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("username");
+    token = null; role = null; username = null;
+    location.reload();
+  }
+
+  function showApp(){
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    document.getElementById("who").innerText = `${username} (${role})`;
+
+    // Mostrar panel por rol
+    document.getElementById("userPanel").classList.toggle("hidden", role !== "user");
+    document.getElementById("adminPanel").classList.toggle("hidden", role !== "admin");
+
+    // Columna acciones admin
+    document.getElementById("adminCol").classList.toggle("hidden", role !== "admin");
+  }
+
+  async function refreshAll(){
+    // Para que el usuario pueda crear órdenes con inventario, primero cargamos productos
+    await loadProducts();
+    await loadOrders();
+  }
+
+  async function loadProducts(){
+    const res = await fetch(API + "/products", { headers: authHeaders() });
+    const products = await res.json();
+
+    if(!res.ok){
+      setMsg("Error cargando productos: " + (products.error || "error"), "err");
+      return;
+    }
+
+    productsCache = products;
+
+    const sel = document.getElementById("productId");
+    sel.innerHTML = "";
+
+    if(products.length === 0){
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "No hay productos disponibles";
+      sel.appendChild(opt);
+      document.getElementById("hintFooter").innerText =
+        "No se encontraron productos activos. Ejecuta tu seed corregido o revisa la colección products.";
+      return;
+    }
+
+    products.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p._id;
+      const disp = (p.disponibles ?? 0);
+      const precio = (p.precio ?? 0);
+      opt.textContent = `${p.nombre} | $${precio} | Disponibles: ${disp}`;
+      if(disp <= 0) opt.disabled = true;
+      sel.appendChild(opt);
+    });
+
+    document.getElementById("hintFooter").innerText = "";
+  }
+
+  async function createOrder(){
     const solicitante = document.getElementById("solicitante").value.trim();
     const area = document.getElementById("area").value.trim();
     const descripcion = document.getElementById("descripcion").value.trim();
 
-    if(!solicitante || !area || !descripcion){
-      setMsg("Faltan campos obligatorios.", "err");
+    const productId = document.getElementById("productId").value;
+    const cantidad = Number(document.getElementById("cantidad").value || 1);
+
+    if(!solicitante || !area || !descripcion || !productId){
+      setMsg("Faltan campos obligatorios (incluye producto).", "err");
       return;
     }
 
-    const res = await fetch(API + "/orders",{
+    if(!Number.isFinite(cantidad) || cantidad <= 0){
+      setMsg("Cantidad inválida.", "err");
+      return;
+    }
+
+    const res = await fetch(API + "/orders", {
       method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ solicitante, area, descripcion })
+      headers: authHeaders(),
+      body: JSON.stringify({ solicitante, area, descripcion, productId, cantidad })
     });
-
     const data = await res.json();
+
     if(!res.ok){
-      setMsg("Error: " + (data.error || "No se pudo guardar"), "err");
+      setMsg("Error al crear: " + (data.error || "error"), "err");
       return;
     }
 
-    document.getElementById("solicitante").value = "";
-    document.getElementById("area").value = "";
+    // Limpia form
     document.getElementById("descripcion").value = "";
+    document.getElementById("cantidad").value = "1";
 
-    setMsg("Orden guardada ✅");
-    await cargarOrdenes();
-    showSection("ver");
+    setMsg("Orden creada ✅ (inventario descontado)");
+    await refreshAll();
   }
 
-  async function cargarOrdenes(){
-    const res = await fetch(API + "/orders");
+  async function loadOrders(){
+    const res = await fetch(API + "/orders", { headers: authHeaders() });
     const orders = await res.json();
 
-    const tbody = document.getElementById("tabla");
+    if(!res.ok){
+      setMsg("Error cargando órdenes: " + (orders.error || "error"), "err");
+      return;
+    }
+
+    const tbody = document.getElementById("tbody");
     tbody.innerHTML = "";
 
-    orders.forEach(o=>{
-      const estatusActual = o.estatus || "Pendiente";
-
-      const comprasTxt = (o.items && o.items.length > 0)
-        ? o.items.map(i => `${i.nombre} x${i.cantidad}`).join("<br>")
-        : "<i>Sin compras</i>";
-
-      const total = o.total ? `$${o.total}` : "$0";
-
+    orders.forEach(o => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td>${o.solicitante || ""}</td>
         <td>${o.area || ""}</td>
         <td>${o.descripcion || ""}</td>
-        <td><b>${estatusActual}</b></td>
+        <td>${o.productoNombre || o.productoSku || ""}</td>
+        <td>${(o.cantidad ?? "")}</td>
+        <td>${(o.total ?? "") !== "" ? "$" + o.total : ""}</td>
+        <td><b>${o.estatus || "Pendiente"}</b></td>
         <td>${o.fechaCreacion || ""}</td>
-        <td>${comprasTxt}</td>
-        <td>${total}</td>
+        <td><span class="badge">${o.createdBy || ""}</span></td>
+        ${role === "admin" ? `
         <td>
-          <div class="row-actions">
-            <select id="status-${o._id}">
-              <option value="Pendiente" ${estatusActual==="Pendiente"?"selected":""}>Pendiente</option>
-              <option value="Aprobada" ${estatusActual==="Aprobada"?"selected":""}>Aprobada</option>
-              <option value="Rechazada" ${estatusActual==="Rechazada"?"selected":""}>Rechazada</option>
+          <div class="actions">
+            <select id="st-${o._id}">
+              <option value="Pendiente" ${o.estatus==="Pendiente"?"selected":""}>Pendiente</option>
+              <option value="Aprobada" ${o.estatus==="Aprobada"?"selected":""}>Aprobada</option>
+              <option value="Rechazada" ${o.estatus==="Rechazada"?"selected":""}>Rechazada</option>
             </select>
-            <button class="btn mini" onclick="actualizarEstatus('${o._id}')">Guardar estatus</button>
+            <button class="btn mini" onclick="updateStatus('${o._id}')">Guardar</button>
+            <button class="btn mini" onclick="deleteOrder('${o._id}')">Eliminar</button>
           </div>
         </td>
+        ` : ``}
       `;
       tbody.appendChild(tr);
     });
+
+    setMsg(`Órdenes cargadas: ${orders.length} ✅`);
   }
 
-  async function actualizarEstatus(id){
-    const select = document.getElementById(`status-${id}`);
-    const estatus = select.value;
+  async function updateStatus(id){
+    const estatus = document.getElementById("st-" + id).value;
 
-    const res = await fetch(API + `/orders/${id}/status`, {
-      method: "PUT",
-      headers: { "Content-Type":"application/json" },
+    const res = await fetch(API + "/orders/" + id + "/status", {
+      method:"PUT",
+      headers: authHeaders(),
       body: JSON.stringify({ estatus })
     });
-
     const data = await res.json();
+
     if(!res.ok){
-      setMsg("Error: " + (data.error || "No se pudo actualizar"), "err");
+      setMsg("Error estatus: " + (data.error || "error"), "err");
       return;
     }
 
     setMsg("Estatus actualizado ✅");
-    await cargarOrdenes();
+    await loadOrders();
   }
 
-  async function refrescar(){
-    await cargarProductos();
-    await cargarOrdenes();
-    setMsg("Lista actualizada ✅");
+  async function deleteOrder(id){
+    if(!confirm("¿Eliminar esta orden? Esto la borra de MongoDB.")) return;
+
+    const res = await fetch(API + "/orders/" + id, {
+      method:"DELETE",
+      headers: authHeaders()
+    });
+    const data = await res.json();
+
+    if(!res.ok){
+      setMsg("Error eliminando: " + (data.error || "error"), "err");
+      return;
+    }
+
+    setMsg("Orden eliminada ✅");
+    await refreshAll();
   }
 
-  // Carga inicial
-  (async ()=>{
-    await cargarProductos();
-    await cargarOrdenes();
+  // Auto-login si ya hay token guardado
+  (async function init(){
+    if(token && role && username){
+      showApp();
+      await refreshAll();
+    }
   })();
 </script>
-
 </body>
 </html>
